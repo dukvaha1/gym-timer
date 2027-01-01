@@ -42,3 +42,33 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+self.addEventListener('message', function (event) {
+  const data = event.data || {};
+  if (data.type !== 'SHOW_REST_NOTIFICATION') return;
+
+  event.waitUntil(
+    self.registration.showNotification('Отдых окончен', {
+      body: 'Пора к следующему подходу',
+      icon: './icon-192.png',
+      tag: 'gym-rest-finished',
+      renotify: true
+    }).catch(function () {})
+  );
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(function (clientList) {
+        for (let i = 0; i < clientList.length; i++) {
+          const client = clientList[i];
+          if ('focus' in client) return client.focus();
+        }
+        if (self.clients.openWindow) return self.clients.openWindow('./');
+      })
+      .catch(function () {})
+  );
+});

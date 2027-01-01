@@ -2548,11 +2548,79 @@
         }
       }
 
+      const REST_NOTIFICATION_TITLE = 'Отдых окончен';
+      const REST_NOTIFICATION_OPTIONS = {
+        body: 'Пора к следующему подходу',
+        icon: './icon-192.png',
+        tag: 'gym-rest-finished'
+      };
+
+      function requestNotificationPermission() {
+        if (typeof Notification === 'undefined') return;
+        if (Notification.permission !== 'default') return;
+        if (typeof Notification.requestPermission !== 'function') return;
+
+        try {
+          const result = Notification.requestPermission(function () {});
+          if (result && typeof result.catch === 'function') result.catch(function () {});
+        } catch (error) {
+          // Уведомления недоступны — таймер продолжает работать как обычно.
+        }
+      }
+
+      function showDirectNotification() {
+        try {
+          new Notification(REST_NOTIFICATION_TITLE, REST_NOTIFICATION_OPTIONS);
+        } catch (error) {
+          // Например, Android Chrome разрешает уведомления только через Service Worker.
+        }
+      }
+
+      function notifyRestFinished() {
+        if (typeof Notification === 'undefined') return;
+        if (Notification.permission !== 'granted') return;
+
+        if (!('serviceWorker' in navigator)) {
+          showDirectNotification();
+          return;
+        }
+
+        let done = false;
+        const fallbackTimer = window.setTimeout(function () {
+          if (done) return;
+          done = true;
+          showDirectNotification();
+        }, 1500);
+
+        navigator.serviceWorker.ready.then(function (registration) {
+          if (done) return;
+          done = true;
+          window.clearTimeout(fallbackTimer);
+
+          if (!registration || !registration.active) {
+            showDirectNotification();
+            return;
+          }
+
+          try {
+            registration.active.postMessage({ type: 'SHOW_REST_NOTIFICATION' });
+          } catch (error) {
+            showDirectNotification();
+          }
+        }).catch(function () {
+          if (done) return;
+          done = true;
+          window.clearTimeout(fallbackTimer);
+          showDirectNotification();
+        });
+      }
+
       function startTimer() {
         if (state.timer.phase === 'running') return;
 
         syncCustomRestInput();
         unlockAudio();
+        requestNotificationPermission();
 
         let remaining = getRemainingMs();
         if (state.timer.phase === 'finished' || remaining <= 0) remaining = durationMs();
@@ -2689,6 +2757,7 @@
         renderTimer();
         playAlarm();
         if (!state.muted) vibrate();
+        notifyRestFinished();
         announce('Отдых окончен. Пора к следующему подходу.');
       }
 
