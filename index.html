@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090c10">
+  <meta name="description" content="Таймер отдыха для тренировок: пресеты и своя длительность, список упражнений, отметки подходов, сводка и история тренировок.">
+  <title>Gym Timer — таймер отдыха</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c1014'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23caff4a' stroke-width='5'/%3E%3Cpath d='M32 22v10l7 5' fill='none' stroke='%23f3f6ef' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090c10;
+      --panel: #11161c;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #f3f6ef;
+      --muted: #98a3a8;
+      --dim: #6f7a80;
+      --accent: #caff4a;
+      --accent-hover: #d7ff72;
+      --accent-ink: #101604;
+      --amber: #ffd166;
+      --danger: #ff7b72;
+      --danger-soft: rgba(255, 123, 114, 0.11);
+      --radius-xl: 28px;
+      --shadow: 0 26px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      --font: "Inter", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-width: 300px;
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.45;
+      background:
+        radial-gradient(circle at 8% -8%, rgba(202, 255, 74, 0.14), transparent 34%),
+        radial-gradient(circle at 102% 2%, rgba(109, 229, 255, 0.085), transparent 32%),
+        var(--bg);
+      isolation: isolate;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.026) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.026) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 55% at 50% 0%, #000 15%, transparent 78%);
+      mask-image: radial-gradient(ellipse 90% 55% at 50% 0%, #000 15%, transparent 78%);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app {
+      width: min(1140px, 100%);
+      margin: 0 auto;
+      padding: 28px clamp(16px, 4vw, 40px) 30px;
+    }
+
+    /* Шапка */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 2px 2px 26px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      color: var(--accent-ink);
+      background: var(--accent);
+      box-shadow: 0 10px 28px rgba(202, 255, 74, 0.18);
+    }
+
+    .brand-mark svg {
+      display: block;
+      width: 25px;
+      height: 25px;
+    }
+
+    .brand-name {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-note {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.67rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .top-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      flex: none;
+      margin: 0;
+      padding: 9px 13px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.2;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(17, 22, 28, 0.62);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+
+    .top-note-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(202, 255, 74, 0.1);
+    }
+
+    /* Сетка */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 34%),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+    }
+
+    .panel-sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .field-label {
+      display: block;
+      margin: 0 0 8px 2px;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    /* Таймер */
+    .timer-panel {
+      position: sticky;
+      top: 24px;
+      padding: clamp(20px, 2.6vw, 30px);
+      overflow: hidden;
+    }
+
+    .timer-panel::before {
+      content: "";
+      position: absolute;
+      top: -105px;
+      right: -80px;
+      width: 270px;
+      height: 270px;
+      border-radius: 50%;
+      background: rgba(202, 255, 74, 0.09);
+      filter: blur(72px);
+      pointer-events: none;
+      transition: background-color 0.35s ease;
+    }
+
+    .timer-panel[data-phase="paused"]::before {
+      background: rgba(255, 209, 102, 0.08);
+    }
+
+    .timer-panel[data-phase="running"]::before {
+      background: rgba(202, 255, 74, 0.13);
+    }
+
+    .timer-panel > * {
+      position: relative;
+    }
+
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: none;
+      min-height: 36px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .sound-toggle:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.065);
+    }
+
+    .sound-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .sound-toggle[aria-pressed="true"] {
+      color: var(--text);
+      border-color: rgba(202, 255, 74, 0.22);
+      background: rgba(202, 255, 74, 0.065);
+    }
+
+    .sound-toggle[aria-pressed="true"]:hover {
+      border-color: rgba(202, 255, 74, 0.36);
+      background: rgba(202, 255, 74, 0.1);
+    }
+
+    .sound-icon {
+      display: block;
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--accent);
+    }
+
+    .sound-toggle .icon-off {
+      display: none;
+    }
+
+    .sound-toggle.is-muted .icon-on {
+      display: none;
+    }
+
+    .sound-toggle.is-muted .icon-off {
+      display: block;
+    }
+
+    .timer-stage {
+      position: relative;
+      width: min(100%, 304px);
+      aspect-ratio: 1 / 1;
+      margin: 22px auto 12px;
+    }
+
+    .timer-ring {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .ring-ticks {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.15);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-dasharray: 0.55 2.45;
+      transition: stroke 0.3s ease;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.07);
+      stroke-width: 10;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: url(#ring-gradient);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 0;
+      filter: drop-shadow(0 0 6px rgba(202, 255, 74, 0.32));
+      transition: stroke-dashoffset 0.25s linear, stroke 0.25s ease, opacity 0.25s ease;
+    }
+
+    .ring-inner {
+      fill: rgba(5, 8, 11, 0.38);
+      stroke: rgba(255, 255, 255, 0.045);
+      stroke-width: 1;
+    }
+
+    .timer-readout {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14%;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .timer-state {
+      min-height: 1.4em;
+      color: var(--accent);
+      font-size: 0.69rem;
+      font-weight: 800;
+      line-height: 1.4;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+      transition: color 0.25s ease;
+    }
+
+    .timer-time {
+      display: inline-block;
+      margin: 2px 0 1px;
+      color: var(--text);
+      font-size: clamp(3.05rem, 7vw, 4.35rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      line-height: 1;
+      letter-spacing: -0.055em;
+      transition: color 0.25s ease, opacity 0.25s ease;
+    }
+
+    .timer-unit {
+      min-height: 1.3em;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.3;
+      transition: color 0.25s ease;
+    }
+
+    .timer-panel[data-phase="idle"] .timer-state {
+      color: var(--muted);
+    }
+
+    .timer-panel[data-phase="paused"] .timer-state,
+    .timer-panel[data-phase="paused"] .timer-unit {
+      color: var(--amber);
+    }
+
+    .timer-panel[data-phase="paused"] .timer-time {
+      color: #fff3d6;
+    }
+
+    .timer-panel[data-phase="paused"] .ring-progress {
+      stroke: var(--amber);
+      filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.3));
+    }
+
+    .timer-panel[data-phase="finished"] .timer-state,
+    .timer-panel[data-phase="finished"] .timer-time,
+    .timer-panel[data-phase="finished"] .timer-unit {
+      color: var(--accent);
+    }
+
+    .timer-panel[data-phase="finished"] .ring-progress {
+      opacity: 0;
+    }
+
+    .timer-panel[data-phase="finished"] .ring-ticks {
+      stroke: rgba(202, 255, 74, 0.3);
+    }
+
+    @keyframes timePulse {
+      0%,
+      100% {
+        transform: scale(1);
+        text-shadow: 0 0 0 rgba(202, 255, 74, 0);
+      }
+      50% {
+        transform: scale(1.035);
+        text-shadow: 0 0 28px rgba(202, 255, 74, 0.38);
+      }
+    }
+
+    @keyframes orbit {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .timer-panel[data-phase="finished"] .timer-time {
+        animation: timePulse 1.1s ease-in-out 2;
+      }
+
+      .timer-panel[data-phase="running"] .ring-ticks {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: orbit 38s linear infinite;
+      }
+    }
+
+    .preset-block {
+      margin-top: 6px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .preset span {
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: color 0.18s ease;
+    }
+
+    .preset:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.065);
+      transform: translateY(-1px);
+    }
+
+    .preset:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .preset.is-active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 8px 22px rgba(202, 255, 74, 0.13);
+    }
+
+    .preset.is-active span {
+      color: rgba(16, 22, 4, 0.62);
+    }
+
+    .preset.is-active:hover:not(:disabled) {
+      border-color: var(--accent-hover);
+      background: var(--accent-hover);
+    }
+
+    .preset:disabled {
+      cursor: not-allowed;
+    }
+
+    .preset:disabled:not(.is-active) {
+      opacity: 0.4;
+    }
+
+    .preset.is-active:disabled {
+      opacity: 1;
+      box-shadow: 0 8px 22px rgba(202, 255, 74, 0.1);
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .btn,
+    .btn-add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+      transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn svg,
+    .btn-add svg {
+      display: block;
+      flex: none;
+      width: 17px;
+      height: 17px;
+    }
+
+    .btn {
+      min-height: 50px;
+      padding: 0 10px;
+      border-radius: 16px;
+      font-size: 0.92rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 12px 26px rgba(202, 255, 74, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      box-shadow: 0 15px 30px rgba(202, 255, 74, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .btn-secondary {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.075);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .btn:disabled,
+    .btn-add:disabled {
+      opacity: 0.36;
+      box-shadow: none;
+      transform: none;
+      cursor: not-allowed;
+    }
+
+    .timer-hint {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      min-height: 2.85em;
+      margin: 13px 2px 0;
+      color: var(--muted);
+      font-size: 0.79rem;
+      line-height: 1.5;
+    }
+
+    .hint-icon {
+      display: block;
+      flex: none;
+      width: 15px;
+      height: 15px;
+      margin-top: 3px;
+      color: var(--accent);
+      opacity: 0.85;
+    }
+
+    /* Упражнения */
+    .list-panel {
+      padding: clamp(20px, 2.6vw, 30px);
+    }
+
+    .list-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+    }
+
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.77rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .text-btn svg {
+      display: block;
+      flex: none;
+      width: 14px;
+      height: 14px;
+    }
+
+    .text-btn:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .text-btn:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 84px auto;
+      align-items: end;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.026);
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field .field-label {
+      margin-left: 2px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(5, 8, 11, 0.6);
+      color: var(--text);
+      font-size: 0.9rem;
+      line-height: 1;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .field input::placeholder {
+      color: var(--dim);
+      opacity: 0.9;
+    }
+
+    .field input:hover:not(:disabled) {
+      border-color: var(--border-strong);
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: rgba(202, 255, 74, 0.65);
+      background: rgba(5, 8, 11, 0.8);
+      box-shadow: 0 0 0 3px rgba(202, 255, 74, 0.11);
+    }
+
+    .field input[aria-invalid="true"] {
+      border-color: rgba(255, 123, 114, 0.75);
+      box-shadow: 0 0 0 3px rgba(255, 123, 114, 0.1);
+    }
+
+    .field input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .field-sets input {
+      padding: 0 8px;
+      text-align: center;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .field-sets input::-webkit-outer-spin-button,
+    .field-sets input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn-add {
+      min-height: 46px;
+      padding: 0 15px;
+      border-color: rgba(202, 255, 74, 0.28);
+      border-radius: 12px;
+      background: rgba(202, 255, 74, 0.1);
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .btn-add:hover:not(:disabled) {
+      border-color: rgba(202, 255, 74, 0.5);
+      background: rgba(202, 255, 74, 0.17);
+      transform: translateY(-1px);
+    }
+
+    .btn-add:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .form-error {
+      margin: 8px 3px 0;
+      color: var(--danger);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    /* Своя длительность отдыха */
+    .custom-rest-block {
+      margin-top: 14px;
+    }
+
+    .custom-rest-row {
+      display: grid;
+      grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+    }
+
+    .custom-rest-note {
+      margin: 26px 0 0;
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.45;
+    }
+
+    .custom-rest-note strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .custom-rest-block .form-error {
+      margin: 6px 2px 0;
+    }
+
+    /* Тренировка */
+    .workout-card {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.014));
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .workout-card.is-active {
+      border-color: rgba(202, 255, 74, 0.28);
+      background: linear-gradient(180deg, rgba(202, 255, 74, 0.065), rgba(255, 255, 255, 0.014));
+    }
+
+    .workout-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+    }
+
+    .workout-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .workout-dot {
+      flex: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--dim);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.045);
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .workout-card.is-active .workout-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(202, 255, 74, 0.11), 0 0 14px rgba(202, 255, 74, 0.45);
+    }
+
+    .workout-status-label,
+    .workout-clock-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .workout-status-text {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.95rem;
+      font-weight: 650;
+      line-height: 1.35;
+      transition: color 0.25s ease;
+    }
+
+    .workout-card.is-active .workout-status-text {
+      color: var(--accent);
+    }
+
+    .workout-clock {
+      flex: none;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .workout-elapsed {
+      display: block;
+      margin-top: 2px;
+      color: var(--text);
+      font-size: 1.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      transition: color 0.25s ease;
+    }
+
+    .workout-card.is-active .workout-elapsed {
+      color: var(--accent);
+    }
+
+    .workout-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .workout-actions .btn {
+      min-height: 48px;
+      padding: 0 12px;
+      font-size: 0.87rem;
+    }
+
+    .btn-workout-finish {
+      border-color: rgba(255, 123, 114, 0.26);
+      background: var(--danger-soft);
+      color: #ffd0cc;
+    }
+
+    .btn-workout-finish:hover:not(:disabled) {
+      border-color: rgba(255, 123, 114, 0.48);
+      background: rgba(255, 123, 114, 0.18);
+      color: #ffe1de;
+      transform: translateY(-2px);
+    }
+
+    .btn-workout-finish:active:not(:disabled) {
+      transform: translateY(0) scale(0.985);
+    }
+
+    /* Сводка тренировки */
+    .workout-summary {
+      margin-top: 12px;
+      padding: 17px;
+      border: 1px solid rgba(202, 255, 74, 0.25);
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(202, 255, 74, 0.1), transparent 46%),
+        linear-gradient(160deg, rgba(202, 255, 74, 0.065), rgba(255, 255, 255, 0.016) 62%);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .workout-summary:focus {
+      outline: none;
+    }
+
+    .workout-summary:focus-visible {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(202, 255, 74, 0.12);
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-head h3 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
+    .summary-head .eyebrow {
+      margin-bottom: 5px;
+    }
+
+    .summary-overview {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 13px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: rgba(5, 8, 11, 0.4);
+    }
+
+    .summary-duration-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.64rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .summary-duration {
+      display: block;
+      margin-top: 4px;
+      color: var(--accent);
+      font-size: 2.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+
+    .summary-times {
+      margin: 0 0 2px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      text-align: right;
+    }
+
+    .summary-exercises-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .summary-total {
+      color: var(--text);
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-exercises {
+      display: flex;
+      flex-direction: column;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .summary-exercise {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 2px;
+      border-top: 1px solid var(--border);
+    }
+
+    .summary-exercise:first-child {
+      border-top: 0;
+    }
+
+    .summary-exercise-name {
+      min-width: 0;
+      font-size: 0.87rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-exercise-count {
+      flex: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .summary-exercise-count strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .summary-empty {
+      margin: 10px 2px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .summary-note {
+      margin: 12px 2px 0;
+      color: var(--muted);
+      font-size: 0.73rem;
+      line-height: 1.45;
+    }
+
+    .summary-note.is-error {
+      color: var(--danger);
+    }
+
+    /* История тренировок */
+    .history-block {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .history-head .eyebrow {
+      margin-bottom: 5px;
+    }
+
+    .history-head h3 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .history-count {
+      flex: none;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .history-empty {
+      margin: 12px 0 0;
+      padding: 17px 14px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 0.81rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 430px;
+      margin: 12px 0 0;
+      padding: 0 2px 0 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      list-style: none;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+      scrollbar-width: thin;
+    }
+
+    .history-item {
+      padding: 12px 13px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.024);
+    }
+
+    .history-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .history-date {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .history-time {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+
+    .history-duration {
+      flex: none;
+      color: var(--accent);
+      font-size: 1.08rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+    }
+
+    .history-exercises {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 9px 0 0;
+      padding: 9px 0 0;
+      border-top: 1px solid var(--border);
+      list-style: none;
+    }
+
+    .history-exercise {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.77rem;
+      line-height: 1.45;
+    }
+
+    .history-exercise-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .history-exercise-count {
+      flex: none;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .history-empty-workout {
+      margin: 9px 0 0;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.77rem;
+      line-height: 1.45;
+    }
+
+    .exercise-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .exercise {
+      padding: 14px 14px 13px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.036), rgba(255, 255, 255, 0.012));
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .exercise.is-complete {
+      border-color: rgba(202, 255, 74, 0.24);
+      background: linear-gradient(180deg, rgba(202, 255, 74, 0.05), rgba(255, 255, 255, 0.012));
+    }
+
+    .exercise-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .exercise-title {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .exercise-number {
+      flex: none;
+      color: var(--accent);
+      font-size: 0.67rem;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+    }
+
+    .exercise-title h3 {
+      margin: 0;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 650;
+      line-height: 1.4;
+      letter-spacing: -0.012em;
+      overflow-wrap: anywhere;
+    }
+
+    .delete-btn {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      margin: -5px -5px 0 0;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--dim);
+      cursor: pointer;
+      transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+    }
+
+    .delete-btn svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+    }
+
+    .delete-btn:hover {
+      color: var(--danger);
+      border-color: rgba(255, 123, 114, 0.18);
+      background: var(--danger-soft);
+    }
+
+    .delete-btn:active {
+      transform: scale(0.93);
+    }
+
+    .sets-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 11px 0 8px;
+      padding-left: 1px;
+    }
+
+    .sets-label {
+      color: var(--muted);
+      font-size: 0.67rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .sets-count {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.2s ease;
+    }
+
+    .exercise.is-complete .sets-count {
+      color: var(--accent);
+    }
+
+    .set-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .set-btn {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.022);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .set-btn:hover:not([aria-pressed="true"]) {
+      border-color: rgba(202, 255, 74, 0.55);
+      background: rgba(202, 255, 74, 0.07);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .set-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 5px 14px rgba(202, 255, 74, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .set-btn[aria-pressed="true"]:hover {
+      border-color: var(--accent-hover);
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .set-btn:active {
+      transform: scale(0.94);
+    }
+
+    .exercise-progress {
+      height: 3px;
+      margin-top: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .exercise-progress span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      margin-top: 16px;
+      padding: 28px 18px 26px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.014);
+      text-align: center;
+    }
+
+    .empty-icon {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      margin-bottom: 6px;
+      border-radius: 16px;
+      background: rgba(202, 255, 74, 0.075);
+      color: var(--accent);
+    }
+
+    .empty-icon svg {
+      display: block;
+      width: 27px;
+      height: 27px;
+    }
+
+    .empty-state strong {
+      font-size: 0.93rem;
+      font-weight: 650;
+    }
+
+    .empty-state p {
+      max-width: 260px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    /* Подвал */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+      padding: 0 6px;
+      color: var(--dim);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .footer p {
+      margin: 0;
+    }
+
+    .footer-dot {
+      flex: none;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.75;
+    }
+
+    .storage-warning {
+      flex-basis: 100%;
+      color: var(--danger);
+    }
+
+    /* Всплывающее уведомление */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: calc(100vw - 28px);
+      padding: 10px 10px 10px 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: #1a2128;
+      color: var(--text);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translate(-50%, 12px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .toast-message {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .toast-action {
+      flex: none;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: rgba(202, 255, 74, 0.12);
+      color: var(--accent);
+      font-size: 0.83rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.16s ease;
+    }
+
+    .toast-action:hover {
+      background: rgba(202, 255, 74, 0.2);
+    }
+
+    .toast-action:active {
+      transform: scale(0.97);
+    }
+
+    /* Адаптивность */
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .timer-panel {
+        position: relative;
+        top: auto;
+      }
+
+      .timer-stage {
+        width: min(100%, 292px);
+      }
+
+      .timer-hint {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .top-note {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 18px 14px 26px;
+      }
+
+      .topbar {
+        padding-bottom: 18px;
+      }
+
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+      }
+
+      .brand-name {
+        font-size: 1.1rem;
+      }
+
+      .brand-note {
+        font-size: 0.61rem;
+      }
+
+      .panel {
+        border-radius: 24px;
+      }
+
+      .timer-panel,
+      .list-panel {
+        padding: 20px 16px;
+      }
+
+      .timer-stage {
+        width: min(100%, 260px);
+        margin-top: 18px;
+      }
+
+      .add-form {
+        grid-template-columns: minmax(0, 1fr) 84px;
+      }
+
+      .btn-add {
+        grid-column: 1 / -1;
+      }
+
+      .exercise {
+        padding: 13px 13px 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .workout-actions {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .summary-overview {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .summary-times {
+        margin: 0;
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .timer-stage {
+        width: min(100%, 246px);
+      }
+
+      .timer-controls {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      #start-btn {
+        grid-column: 1 / -1;
+      }
+
+      .sound-toggle {
+        min-height: 34px;
+        padding: 0 9px;
+        font-size: 0.72rem;
+      }
+
+      .panel-head {
+        gap: 10px;
+      }
+
+      .set-btn {
+        width: 42px;
+        height: 42px;
+      }
+
+      .custom-rest-row {
+        grid-template-columns: minmax(0, 136px) minmax(0, 1fr);
+        gap: 10px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .app {
+        padding-right: 10px;
+        padding-left: 10px;
+      }
+
+      .timer-panel,
+      .list-panel {
+        padding: 18px 13px;
+      }
+
+      .field input {
+        font-size: 0.86rem;
+      }
+
+      .workout-card,
+      .workout-summary {
+        padding: 13px;
+      }
+
+      .history-item {
+        padding: 11px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1 class="brand-name">Gym Timer</h1>
+          <p class="brand-note">Отдых под контролем</p>
+        </div>
+      </div>
+      <p class="top-note">
+        <span class="top-note-dot" aria-hidden="true"></span>
+        Работает без интернета
+      </p>
+    </header>
+
+    <main class="layout">
+      <section class="panel timer-panel" data-phase="idle" aria-labelledby="timer-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Интервал</p>
+            <h2 id="timer-heading">Таймер отдыха</h2>
+          </div>
+          <button class="sound-toggle" id="sound-btn" type="button" aria-pressed="true" title="Выключить звуковой сигнал">
+            <svg class="sound-icon icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+            </svg>
+            <svg class="sound-icon icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/>
+              <path d="m16 9 5 6M21 9l-5 6"/>
+            </svg>
+            <span id="sound-label">Звук вкл</span>
+          </button>
+        </div>
+
+        <div class="timer-stage">
+          <svg class="timer-ring" viewBox="0 0 300 300" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="ring-gradient" x1="28" y1="30" x2="272" y2="270" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#dcff7a"/>
+                <stop offset="0.55" stop-color="#caff4a"/>
+                <stop offset="1" stop-color="#72e6ff"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-ticks" cx="150" cy="150" r="143" pathLength="120"/>
+            <circle class="ring-track" cx="150" cy="150" r="132"/>
+            <circle class="ring-progress" id="ring-progress" cx="150" cy="150" r="132" pathLength="100" transform="rotate(-90 150 150)"/>
+            <circle class="ring-inner" cx="150" cy="150" r="118"/>
+          </svg>
+          <div class="timer-readout">
+            <span class="timer-state" id="timer-state">Готов к старту</span>
+            <time class="timer-time" id="timer-display" datetime="PT90S">01:30</time>
+            <span class="timer-unit" id="timer-unit">до старта</span>
+          </div>
+        </div>
+
+        <div class="preset-block">
+          <span class="field-label" id="preset-label">Длительность отдыха</span>
+          <div class="presets" role="group" aria-labelledby="preset-label">
+            <button class="preset" type="button" data-seconds="60" aria-pressed="false">60<span>сек</span></button>
+            <button class="preset is-active" type="button" data-seconds="90" aria-pressed="true">90<span>сек</span></button>
+            <button class="preset" type="button" data-seconds="120" aria-pressed="false">120<span>сек</span></button>
+          </div>
+        </div>
+
+        <div class="custom-rest-block">
+          <div class="custom-rest-row">
+            <div class="field custom-rest-field">
+              <label class="field-label" for="custom-rest">Своя длительность</label>
+              <input id="custom-rest" name="custom-rest" type="text" value="01:30" placeholder="2:30 или 10" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="custom-rest-hint custom-rest-error">
+            </div>
+            <p class="custom-rest-note" id="custom-rest-hint"><strong>мм:сс</strong> или секунды<br>например, 2:30 или 10</p>
+          </div>
+          <p class="form-error" id="custom-rest-error" role="alert" hidden>Введите время как 2:30 или число секунд от 1 до 5999.</p>
+        </div>
+
+        <div class="timer-controls" role="group" aria-label="Управление таймером">
+          <button class="btn btn-primary" id="start-btn" type="button" title="Запустить таймер отдыха">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.2-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2Z" fill="currentColor"/></svg>
+            <span>Старт</span>
+          </button>
+          <button class="btn btn-secondary" id="pause-btn" type="button" title="Поставить таймер на паузу" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="3.5" height="14" rx="1.2" fill="currentColor"/></svg>
+            <span>Пауза</span>
+          </button>
+          <button class="btn btn-secondary" id="reset-btn" type="button" title="Сбросить таймер" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M5.5 9.3A7.5 7.5 0 1 1 5 14"/></svg>
+            <span>Сброс</span>
+          </button>
+        </div>
+
+        <p class="timer-hint">
+          <svg class="hint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5"/>
+            <path d="M12 7.5h.01"/>
+          </svg>
+          <span id="timer-hint-text">Выбери длительность и нажми «Старт», когда закончишь подход.</span>
+        </p>
+      </section>
+
+      <section class="panel list-panel" aria-labelledby="exercises-heading">
+        <div class="list-head">
+          <div>
+            <p class="eyebrow">Тренировка</p>
+            <h2 id="exercises-heading">Упражнения</h2>
+          </div>
+          <button class="text-btn" id="clear-progress" type="button" title="Снять все отметки подходов" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v5h5"/><path d="M5.5 9.3A7.5 7.5 0 1 1 5 14"/></svg>
+            <span>Сбросить отметки</span>
+          </button>
+        </div>
+
+        <div class="workout-card" id="workout-card">
+          <div class="workout-top">
+            <div class="workout-status">
+              <span class="workout-dot" aria-hidden="true"></span>
+              <div>
+                <span class="workout-status-label">Статус тренировки</span>
+                <strong class="workout-status-text" id="workout-status">Тренировка не идёт</strong>
+              </div>
+            </div>
+            <div class="workout-clock">
+              <span class="workout-clock-label">Время тренировки</span>
+              <time class="workout-elapsed" id="workout-elapsed" datetime="PT0S">00:00</time>
+            </div>
+          </div>
+          <div class="workout-actions" role="group" aria-label="Управление тренировкой">
+            <button class="btn btn-primary" id="workout-start-btn" type="button" title="Начать тренировку и зафиксировать время старта">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.2-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2Z" fill="currentColor"/></svg>
+              <span>Начать тренировку</span>
+            </button>
+            <button class="btn btn-workout-finish" id="workout-finish-btn" type="button" title="Закончить тренировку и показать сводку" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg>
+              <span>Закончить тренировку</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="workout-summary" id="workout-summary" role="region" aria-labelledby="summary-title" tabindex="-1" hidden>
+          <div class="summary-head">
+            <div>
+              <p class="eyebrow">Сводка</p>
+              <h3 id="summary-title">Тренировка завершена</h3>
+            </div>
+          </div>
+          <div class="summary-overview">
+            <div>
+              <span class="summary-duration-label">Длительность</span>
+              <strong class="summary-duration" id="summary-duration">00:00</strong>
+            </div>
+            <p class="summary-times" id="summary-times"></p>
+          </div>
+          <div class="summary-exercises-head">
+            <span>Упражнения</span>
+            <span class="summary-total" id="summary-total"></span>
+          </div>
+          <ul class="summary-exercises" id="summary-exercises" aria-label="Выполненные подходы по упражнениям"></ul>
+          <p class="summary-empty" id="summary-empty" hidden>В этой тренировке не было упражнений.</p>
+          <p class="summary-note" id="summary-note">Сводка сохранена в истории тренировок.</p>
+        </div>
+
+        <p class="panel-sub" id="exercise-summary">Добавь первое упражнение — и отмечай выполненные подходы.</p>
+
+        <form class="add-form" id="exercise-form" novalidate>
+          <div class="field field-name">
+            <label class="field-label" for="exercise-name">Новое упражнение</label>
+            <input id="exercise-name" name="exercise-name" type="text" placeholder="Например, приседания" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-describedby="exercise-error">
+          </div>
+          <div class="field field-sets">
+            <label class="field-label" for="exercise-sets">Подходы</label>
+            <input id="exercise-sets" name="exercise-sets" type="number" min="1" max="12" step="1" value="3" inputmode="numeric" enterkeyhint="done">
+          </div>
+          <button class="btn-add" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Добавить</span>
+          </button>
+        </form>
+
+        <p class="form-error" id="exercise-error" role="alert" hidden>Введите название упражнения.</p>
+
+        <ul class="exercise-list" id="exercise-list" aria-label="Список упражнений"></ul>
+
+        <div class="empty-state" id="empty-state">
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>
+            </svg>
+          </span>
+          <strong>Пока пусто</strong>
+          <p>Добавь первое упражнение, чтобы отмечать выполненные подходы.</p>
+        </div>
+
+        <section class="history-block" aria-labelledby="history-heading">
+          <div class="history-head">
+            <div>
+              <p class="eyebrow">Архив</p>
+              <h3 id="history-heading">История тренировок</h3>
+            </div>
+            <span class="history-count" id="history-count">0</span>
+          </div>
+          <p class="history-empty" id="history-empty">Завершённые тренировки появятся здесь.</p>
+          <ol class="history-list" id="history-list" aria-label="Завершённые тренировки" hidden></ol>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-dot" aria-hidden="true"></span>
+      <p class="footer-text">Упражнения, отметки, настройки и история тренировок сохраняются локально в этом браузере.</p>
+      <p class="storage-warning" id="storage-warning" role="alert" hidden>Автосохранение недоступно: данные не сохранятся после закрытия страницы.</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-message" id="toast-message"></span>
+    <button class="toast-action" id="toast-action" type="button" hidden>Отменить</button>
+  </div>
+
+  <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'gym-timer-v1';
+      const STORAGE_VERSION = 2;
+      const PRESETS = [60, 90, 120];
+      const DEFAULT_REST_SECONDS = 90;
+      const MAX_REST_SECONDS = 5999;
+      const MAX_NAME_LENGTH = 60;
+      const MIN_SETS = 1;
+      const MAX_SETS = 12;
+      const MAX_TIMESTAMP = 8640000000000000;
+      const TICK_MS = 200;
+      const WORKOUT_TICK_MS = 500;
+      const TOAST_MS = 6500;
+      const DEFAULT_TITLE = 'Gym Timer — таймер отдыха';
+      const REST_INPUT_ERROR = 'Введите время как 2:30 или число секунд от 1 до ' + MAX_REST_SECONDS + '.';
+
+      const PHASE_COPY = {
+        idle: {
+          state: 'Готов к старту',
+          unit: 'до старта',
+          hint: 'Выбери длительность и нажми «Старт», когда закончишь подход.'
+        },
+        running: {
+          state: 'Отдых',
+          unit: 'до конца отдыха',
+          hint: 'Можно свернуть вкладку или заблокировать экран — отсчёт идёт по времени окончания.'
+        },
+        paused: {
+          state: 'Пауза',
+          unit: 'на паузе',
+          hint: 'Оставшееся время зафиксировано. Нажми «Старт», чтобы продолжить.'
+        },
+        finished: {
+          state: 'Время вышло',
+          unit: 'пора работать',
+          hint: 'Отдых окончен — возвращайся к следующему подходу.'
+        }
+      };
+
+      const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>';
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      const els = {
+        timerPanel: document.querySelector('.timer-panel'),
+        timerDisplay: $('timer-display'),
+        timerState: $('timer-state'),
+        timerUnit: $('timer-unit'),
+        timerHintText: $('timer-hint-text'),
+        ringProgress: $('ring-progress'),
+        presetButtons: Array.prototype.slice.call(document.querySelectorAll('.preset')),
+        customRestInput: $('custom-rest'),
+        customRestError: $('custom-rest-error'),
+        startBtn: $('start-btn'),
+        pauseBtn: $('pause-btn'),
+        resetBtn: $('reset-btn'),
+        soundBtn: $('sound-btn'),
+        soundLabel: $('sound-label'),
+        exerciseList: $('exercise-list'),
+        emptyState: $('empty-state'),
+        exerciseSummary: $('exercise-summary'),
+        exerciseForm: $('exercise-form'),
+        exerciseName: $('exercise-name'),
+        exerciseSets: $('exercise-sets'),
+        exerciseError: $('exercise-error'),
+        clearProgressBtn: $('clear-progress'),
+        workoutCard: $('workout-card'),
+        workoutStatus: $('workout-status'),
+        workoutElapsed: $('workout-elapsed'),
+        workoutStartBtn: $('workout-start-btn'),
+        workoutFinishBtn: $('workout-finish-btn'),
+        workoutSummary: $('workout-summary'),
+        summaryDuration: $('summary-duration'),
+        summaryTimes: $('summary-times'),
+        summaryTotal: $('summary-total'),
+        summaryExercises: $('summary-exercises'),
+        summaryEmpty: $('summary-empty'),
+        summaryNote: $('summary-note'),
+        historyCount: $('history-count'),
+        historyEmpty: $('history-empty'),
+        historyList: $('history-list'),
+        toast: $('toast'),
+        toastMessage: $('toast-message'),
+        toastAction: $('toast-action'),
+        storageWarning: $('storage-warning'),
+        announcer: $('announcer')
+      };
+
+      let tickHandle = null;
+      let workoutTickHandle = null;
+      let announceHandle = null;
+      let toastHandle = null;
+      let hideToastHandle = null;
+      let undoAction = null;
+      let storageFailed = false;
+      let audioCtx = null;
+
+      const state = loadState();
+
+      init();
+
+      /* ---------- Состояние и localStorage ---------- */
+
+      function defaultState() {
+        return {
+          restSeconds: DEFAULT_REST_SECONDS,
+          muted: false,
+          exercises: [],
+          timer: { phase: 'idle', remainingMs: DEFAULT_REST_SECONDS * 1000, endAt: null },
+          workoutStartedAt: null,
+          lastSummary: null,
+          history: []
+        };
+      }
+
+      function durationMs() {
+        return state.restSeconds * 1000;
+      }
+
+      function normalizeName(value) {
+        if (typeof value !== 'string') return '';
+        return value.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME_LENGTH);
+      }
+
+      function createId() {
+        try {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+        } catch (error) {
+          /* Переходим к резервному генератору. */
+        }
+        return 'ex-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function createWorkoutId() {
+        return 'workout-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function isValidTimestamp(value) {
+        return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_TIMESTAMP;
+      }
+
+      function cloneSummary(entry) {
+        if (!entry) return null;
+        return {
+          id: entry.id,
+          startedAt: entry.startedAt,
+          finishedAt: entry.finishedAt,
+          durationMs: entry.durationMs,
+          exercises: entry.exercises.map(function (exercise) {
+            return {
+              name: exercise.name,
+              completedSets: exercise.completedSets,
+              totalSets: exercise.totalSets
+            };
+          })
+        };
+      }
+
+      function normalizeSummary(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+        const startedAt = Number(raw.startedAt);
+        const finishedAt = Number(raw.finishedAt);
+        if (!isValidTimestamp(startedAt) || !isValidTimestamp(finishedAt) || finishedAt < startedAt) return null;
+
+        const exercises = [];
+        if (Array.isArray(raw.exercises)) {
+          raw.exercises.forEach(function (item) {
+            if (!item || typeof item !== 'object') return;
+
+            const name = normalizeName(typeof item.name === 'string' ? item.name : '');
+            if (!name) return;
+
+            let totalSets = Number(item.totalSets);
+            totalSets = Number.isFinite(totalSets) ? Math.round(totalSets) : MIN_SETS;
+            totalSets = Math.min(MAX_SETS, Math.max(MIN_SETS, totalSets));
+
+            let completedSets = Number(item.completedSets);
+            completedSets = Number.isFinite(completedSets) ? Math.round(completedSets) : 0;
+            completedSets = Math.min(totalSets, Math.max(0, completedSets));
+
+            exercises.push({
+              name: name,
+              completedSets: completedSets,
+              totalSets: totalSets
+            });
+          });
+        }
+
+        return {
+          id: typeof raw.id === 'string' && raw.id ? raw.id : createWorkoutId(),
+          startedAt: startedAt,
+          finishedAt: finishedAt,
+          durationMs: Math.max(0, Math.floor(finishedAt - startedAt)),
+          exercises: exercises
+        };
+      }
+
+      function loadState() {
+        const fallback = defaultState();
+        let rawText = null;
+
+        try {
+          rawText = window.localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          storageFailed = true;
+          return fallback;
+        }
+
+        if (!rawText) return fallback;
+
+        let raw;
+        try {
+          raw = JSON.parse(rawText);
+        } catch (error) {
+          return fallback;
+        }
+
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+
+        let restSeconds = Number(raw.restSeconds);
+        if (!Number.isInteger(restSeconds) || restSeconds < 1 || restSeconds > MAX_REST_SECONDS) {
+          const legacyPreset = Number(raw.preset);
+          restSeconds = PRESETS.indexOf(legacyPreset) !== -1 ? legacyPreset : DEFAULT_REST_SECONDS;
+        }
+        const duration = restSeconds * 1000;
+        const muted = raw.muted === true;
+
+        const exercises = [];
+        const seenIds = new Set();
+
+        if (Array.isArray(raw.exercises)) {
+          raw.exercises.forEach(function (item) {
+            if (!item || typeof item !== 'object') return;
+
+            const name = normalizeName(typeof item.name === 'string' ? item.name : '');
+            if (!name) return;
+
+            let sets = Number(item.sets);
+            sets = Number.isFinite(sets) ? Math.round(sets) : 3;
+            sets = Math.min(MAX_SETS, Math.max(MIN_SETS, sets));
+
+            const doneRaw = Array.isArray(item.done) ? item.done : [];
+            const done = [];
+            for (let i = 0; i < sets; i += 1) done.push(doneRaw[i] === true);
+
+            let id = typeof item.id === 'string' ? item.id : '';
+            if (!id || seenIds.has(id)) id = createId();
+            seenIds.add(id);
+
+            exercises.push({ id: id, name: name, sets: sets, done: done });
+          });
+        }
+
+        let timer = { phase: 'idle', remainingMs: duration, endAt: null };
+        const rawTimer = raw.timer && typeof raw.timer === 'object' ? raw.timer : null;
+
+        if (rawTimer) {
+          const phase = rawTimer.phase;
+          const endAt = Number(rawTimer.endAt);
+          let remaining = Number(rawTimer.remainingMs);
+          if (!Number.isFinite(remaining)) remaining = duration;
+          remaining = Math.min(duration, Math.max(0, remaining));
+
+          if (phase === 'running') {
+            if (Number.isFinite(endAt) && endAt > 0) {
+              const left = endAt - Date.now();
+              if (left > 0) {
+                const clampedLeft = Math.min(left, duration);
+                timer = { phase: 'running', remainingMs: clampedLeft, endAt: Date.now() + clampedLeft };
+              } else {
+                timer = { phase: 'finished', remainingMs: 0, endAt: null };
+              }
+            } else if (remaining > 0) {
+              timer = { phase: 'paused', remainingMs: remaining, endAt: null };
+            }
+          } else if (phase === 'paused' && remaining > 0) {
+            timer = { phase: 'paused', remainingMs: remaining, endAt: null };
+          } else if (phase === 'finished') {
+            timer = { phase: 'finished', remainingMs: 0, endAt: null };
+          }
+        }
+
+        const workoutStartedAtRaw = Number(raw.workoutStartedAt);
+        const workoutStartedAt = isValidTimestamp(workoutStartedAtRaw) ? workoutStartedAtRaw : null;
+
+        const history = [];
+        const seenWorkoutIds = new Set();
+
+        if (Array.isArray(raw.history)) {
+          raw.history.forEach(function (item) {
+            const entry = normalizeSummary(item);
+            if (!entry) return;
+            if (seenWorkoutIds.has(entry.id)) entry.id = createWorkoutId();
+            seenWorkoutIds.add(entry.id);
+            history.push(entry);
+          });
+        }
+
+        history.sort(function (a, b) {
+          return b.finishedAt - a.finishedAt;
+        });
+
+        let lastSummary = workoutStartedAt === null ? normalizeSummary(raw.lastSummary) : null;
+        if (lastSummary) {
+          const stored = history.find(function (entry) {
+            return entry.id === lastSummary.id;
+          });
+
+          if (stored) {
+            lastSummary = stored;
+          } else {
+            if (seenWorkoutIds.has(lastSummary.id)) lastSummary.id = createWorkoutId();
+            seenWorkoutIds.add(lastSummary.id);
+            history.push(lastSummary);
+            history.sort(function (a, b) {
+              return b.finishedAt - a.finishedAt;
+            });
+          }
+        }
+
+        return {
+          restSeconds: restSeconds,
+          muted: muted,
+          exercises: exercises,
+          timer: timer,
+          workoutStartedAt: workoutStartedAt,
+          lastSummary: lastSummary,
+          history: history
+        };
+      }
+
+      function persist() {
+        const snapshot = {
+          version: STORAGE_VERSION,
+          restSeconds: state.restSeconds,
+          muted: state.muted,
+          exercises: state.exercises.map(function (exercise) {
+            return {
+              id: exercise.id,
+              name: exercise.name,
+              sets: exercise.sets,
+              done: exercise.done.slice()
+            };
+          }),
+          timer: {
+            phase: state.timer.phase,
+            remainingMs: getRemainingMs(),
+            endAt: state.timer.phase === 'running' ? state.timer.endAt : null
+          },
+          workoutStartedAt: state.workoutStartedAt,
+          lastSummary: cloneSummary(state.lastSummary),
+          history: state.history.map(cloneSummary)
+        };
+
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          if (storageFailed) {
+            storageFailed = false;
+            syncStorageWarning();
+          }
+          return true;
+        } catch (error) {
+          if (!storageFailed) {
+            storageFailed = true;
+            syncStorageWarning();
+          }
+          return false;
+        }
+      }
+
+      function syncStorageWarning() {
+        if (els.storageWarning) els.storageWarning.hidden = !storageFailed;
+      }
+
+      /* ---------- Таймер на основе времени окончания ---------- */
+
+      function getRemainingMs() {
+        const timer = state.timer;
+        const total = durationMs();
+
+        if (timer.phase === 'running' && typeof timer.endAt === 'number') {
+          return Math.min(total, Math.max(0, timer.endAt - Date.now()));
+        }
+        if (timer.phase === 'finished') return 0;
+        if (timer.phase === 'idle') return total;
+        return Math.min(total, Math.max(0, timer.remainingMs));
+      }
+
+      function formatTime(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      }
+
+      function startTicker() {
+        stopTicker();
+        tickHandle = window.setInterval(tick, TICK_MS);
+      }
+
+      function stopTicker() {
+        if (tickHandle !== null) {
+          window.clearInterval(tickHandle);
+          tickHandle = null;
+        }
+      }
+
+      function startTimer() {
+        if (state.timer.phase === 'running') return;
+
+        syncCustomRestInput();
+        unlockAudio();
+
+        let remaining = getRemainingMs();
+        if (state.timer.phase === 'finished' || remaining <= 0) remaining = durationMs();
+
+        state.timer.phase = 'running';
+        state.timer.remainingMs = remaining;
+        state.timer.endAt = Date.now() + remaining;
+
+        persist();
+        renderTimer();
+        startTicker();
+        announce('Таймер запущен: ' + formatTime(remaining));
+      }
+
+      function pauseTimer() {
+        if (state.timer.phase !== 'running') return;
+
+        const remaining = getRemainingMs();
+
+        if (remaining <= 0) {
+          finishTimer();
+          return;
+        }
+
+        stopTicker();
+        state.timer.phase = 'paused';
+        state.timer.remainingMs = remaining;
+        state.timer.endAt = null;
+
+        persist();
+        renderTimer();
+        announce('Пауза. Осталось ' + formatTime(remaining));
+      }
+
+      function resetTimer() {
+        stopTicker();
+        state.timer.phase = 'idle';
+        state.timer.remainingMs = durationMs();
+        state.timer.endAt = null;
+
+        persist();
+        renderTimer();
+        announce('Таймер сброшен');
+      }
+
+      function selectPreset(seconds) {
+        if (PRESETS.indexOf(seconds) === -1) return;
+        if (state.timer.phase === 'running') return;
+        if (seconds === state.restSeconds) {
+          syncCustomRestInput();
+          return;
+        }
+
+        stopTicker();
+        state.restSeconds = seconds;
+        state.timer.phase = 'idle';
+        state.timer.remainingMs = seconds * 1000;
+        state.timer.endAt = null;
+
+        syncCustomRestInput();
+        persist();
+        renderTimer();
+        announce('Длительность отдыха: ' + formatTime(seconds * 1000));
+      }
+
+      function parseRestInput(value) {
+        const text = String(value == null ? '' : value).trim();
+        let seconds = null;
+
+        if (/^\d+$/.test(text)) {
+          seconds = Number(text);
+        } else {
+          const match = /^(\d+):([0-5]\d)$/.exec(text);
+          if (match) seconds = Number(match[1]) * 60 + Number(match[2]);
+        }
+
+        if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_REST_SECONDS) return null;
+        return seconds;
+      }
+
+      function setRestInputError(show) {
+        els.customRestError.hidden = !show;
+        els.customRestInput.setAttribute('aria-invalid', show ? 'true' : 'false');
+      }
+
+      function syncCustomRestInput() {
+        els.customRestInput.value = formatTime(durationMs());
+        setRestInputError(false);
+      }
+
+      function handleCustomRestInput(event) {
+        if (state.timer.phase === 'running') return;
+        if (event && event.isComposing) return;
+
+        const seconds = parseRestInput(els.customRestInput.value);
+        if (seconds === null) {
+          setRestInputError(true);
+          return;
+        }
+
+        setRestInputError(false);
+        if (seconds === state.restSeconds && state.timer.phase === 'idle') return;
+
+        stopTicker();
+        state.restSeconds = seconds;
+        state.timer.phase = 'idle';
+        state.timer.remainingMs = seconds * 1000;
+        state.timer.endAt = null;
+
+        persist();
+        renderTimer();
+        announce('Длительность отдыха: ' + formatTime(seconds * 1000));
+      }
+
+      function handleCustomRestBlur() {
+        if (state.timer.phase === 'running') return;
+
+        const seconds = parseRestInput(els.customRestInput.value);
+        if (seconds !== null) {
+          els.customRestInput.value = formatTime(seconds * 1000);
+          setRestInputError(false);
+        }
+      }
+
+      function finishTimer() {
+        if (state.timer.phase !== 'running') return;
+
+        stopTicker();
+        state.timer.phase = 'finished';
+        state.timer.remainingMs = 0;
+        state.timer.endAt = null;
+
+        persist();
+        renderTimer();
+        playAlarm();
+        if (!state.muted) vibrate();
+        announce('Отдых окончен. Пора к следующему подходу.');
+      }
+
+      function tick() {
+        if (state.timer.phase !== 'running') return;
+
+        const remaining = getRemainingMs();
+        if (remaining <= 0) {
+          finishTimer();
+          return;
+        }
+
+        state.timer.remainingMs = remaining;
+        renderTimer();
+      }
+
+      function handleVisibilityChange() {
+        if (state.workoutStartedAt !== null) renderWorkoutState();
+        if (state.timer.phase !== 'running') return;
+
+        if (document.hidden) {
+          state.timer.remainingMs = getRemainingMs();
+          persist();
+        } else {
+          tick();
+        }
+      }
+
+      function handleFocus() {
+        if (state.workoutStartedAt !== null) renderWorkoutState();
+        if (state.timer.phase === 'running') tick();
+      }
+
+      function handlePageShow() {
+        if (state.workoutStartedAt !== null) {
+          renderWorkoutState();
+          if (workoutTickHandle === null) startWorkoutTicker();
+        }
+        if (state.timer.phase !== 'running') return;
+        tick();
+        if (state.timer.phase === 'running') startTicker();
+      }
+
+      function handlePageHide() {
+        if (state.timer.phase !== 'running') return;
+        state.timer.remainingMs = getRemainingMs();
+        persist();
+      }
+
+      /* ---------- Звук ---------- */
+
+      function getAudioContext() {
+        if (audioCtx) return audioCtx;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+
+        try {
+          audioCtx = new AudioContextClass();
+        } catch (error) {
+          audioCtx = null;
+        }
+        return audioCtx;
+      }
+
+      function unlockAudio() {
+        if (state.muted) return;
+
+        const ctx = getAudioContext();
+        if (!ctx || ctx.state === 'running') return;
+
+        try {
+          const result = ctx.resume();
+          if (result && typeof result.catch === 'function') result.catch(function () {});
+        } catch (error) {
+          /* Браузер не разрешил запуск — попробуем в момент сигнала. */
+        }
+      }
+
+function playAlarm() {
+  if (state.muted) return;
+
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const schedule = function () {
+    try {
+      const base = ctx.currentTime + 0.04;
+      const notes = [
+        { offset: 0, frequency: 660, duration: 0.25, gain: 0.42 },
+        { offset: 0.20, frequency: 880, duration: 0.50, gain: 0.45 }
+      ];
+
+      notes.forEach(function (note) {
+        const startAt = base + note.offset;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(note.frequency, startAt);
+
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(note.gain, startAt + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + note.duration);
+
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(startAt);
+        oscillator.stop(startAt + note.duration + 0.05);
+      });
+    } catch (error) {
+      /* Если Web Audio недоступен, таймер всё равно завершится корректно. */
+    }
+  };
+
+  if (ctx.state !== 'running') {
+    try {
+      const result = ctx.resume();
+      if (result && typeof result.then === 'function') {
+        result.then(schedule).catch(function () {});
+      } else {
+        schedule();
+      }
+    } catch (error) {
+      schedule();
+    }
+  } else {
+    schedule();
+  }
+}
+
+      function vibrate() {
+        if (!navigator || typeof navigator.vibrate !== 'function') return;
+        try {
+          navigator.vibrate([170, 90, 170]);
+        } catch (error) {
+          /* Вибросигнал — необязательное дополнение. */
+        }
+      }
+
+      /* ---------- Отрисовка ---------- */
+
+      function setText(element, value) {
+        if (element && element.textContent !== value) element.textContent = value;
+      }
+
+      function updateDocumentTitle(text, phase) {
+        if (phase === 'running') {
+          document.title = text + ' · Отдых — Gym Timer';
+        } else if (phase === 'paused') {
+          document.title = 'Пауза · ' + text + ' — Gym Timer';
+        } else if (phase === 'finished') {
+          document.title = 'Отдых окончен — Gym Timer';
+        } else {
+          document.title = DEFAULT_TITLE;
+        }
+      }
+
+      function renderTimer() {
+        const phase = state.timer.phase;
+        const copy = PHASE_COPY[phase] || PHASE_COPY.idle;
+        const remaining = getRemainingMs();
+        const total = durationMs();
+        const ratio = phase === 'idle' ? 1 : Math.min(1, Math.max(0, remaining / total));
+        const text = formatTime(remaining);
+
+        els.timerPanel.dataset.phase = phase;
+        setText(els.timerDisplay, text);
+        els.timerDisplay.dateTime = 'PT' + Math.ceil(remaining / 1000) + 'S';
+        els.ringProgress.style.strokeDashoffset = String(100 * (1 - ratio));
+
+        setText(els.timerState, copy.state);
+        setText(els.timerUnit, copy.unit);
+        setText(els.timerHintText, copy.hint);
+
+        els.startBtn.disabled = phase === 'running';
+        els.pauseBtn.disabled = phase !== 'running';
+        els.resetBtn.disabled = phase === 'idle';
+
+        els.startBtn.title = phase === 'running'
+          ? 'Таймер уже запущен'
+          : phase === 'paused'
+            ? 'Продолжить отдых'
+            : phase === 'finished'
+              ? 'Запустить отдых ещё раз'
+              : 'Запустить таймер отдыха';
+        els.pauseBtn.title = phase === 'running'
+          ? 'Поставить таймер на паузу'
+          : 'Пауза доступна во время отдыха';
+        els.resetBtn.title = phase === 'idle'
+          ? 'Таймер уже сброшен'
+          : 'Сбросить таймер';
+
+        els.presetButtons.forEach(function (button) {
+          const seconds = Number(button.dataset.seconds);
+          const active = seconds === state.restSeconds;
+
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', active ? 'true' : 'false');
+          button.disabled = phase === 'running';
+
+          if (phase === 'running') {
+            button.title = active
+              ? 'Текущая длительность отдыха'
+              : 'Сначала поставь таймер на паузу или сбрось его';
+          } else if (active) {
+            button.title = 'Текущая длительность отдыха';
+          } else if (phase === 'paused') {
+            button.title = 'Выбрать ' + seconds + ' сек — текущий отсчёт сбросится';
+          } else {
+            button.title = 'Отдых ' + seconds + ' секунд';
+          }
+        });
+
+        els.customRestInput.disabled = phase === 'running';
+        els.customRestInput.title = phase === 'running'
+          ? 'Сначала завершите или сбросьте текущий отдых'
+          : phase === 'paused'
+            ? 'Новое время сбросит текущий отсчёт'
+            : 'Введите время в формате мм:сс или просто секунды';
+
+        updateDocumentTitle(text, phase);
+      }
+
+      function renderSound() {
+        els.soundBtn.classList.toggle('is-muted', state.muted);
+        els.soundBtn.setAttribute('aria-pressed', state.muted ? 'false' : 'true');
+        els.soundBtn.title = state.muted ? 'Включить звуковой сигнал' : 'Выключить звуковой сигнал';
+        setText(els.soundLabel, state.muted ? 'Звук выкл' : 'Звук вкл');
+      }
+
+      function plural(count, forms) {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        if (mod10 === 1 && mod100 !== 11) return forms[0];
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
+        return forms[2];
+      }
+
+      function renderExercises() {
+        const list = els.exerciseList;
+        const fragment = document.createDocumentFragment();
+        let doneTotal = 0;
+        let setsTotal = 0;
+
+        list.textContent = '';
+
+        state.exercises.forEach(function (exercise, index) {
+          const doneCount = exercise.done.reduce(function (sum, value) {
+            return sum + (value ? 1 : 0);
+          }, 0);
+
+          doneTotal += doneCount;
+          setsTotal += exercise.sets;
+
+          const item = document.createElement('li');
+          item.className = 'exercise' + (doneCount === exercise.sets ? ' is-complete' : '');
+          item.dataset.id = exercise.id;
+
+          const head = document.createElement('div');
+          head.className = 'exercise-head';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'exercise-title';
+
+          const number = document.createElement('span');
+          number.className = 'exercise-number';
+          number.setAttribute('aria-hidden', 'true');
+          number.textContent = String(index + 1).padStart(2, '0');
+
+          const title = document.createElement('h3');
+          title.textContent = exercise.name;
+
+          titleWrap.appendChild(number);
+          titleWrap.appendChild(title);
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'delete-btn';
+          deleteBtn.dataset.action = 'delete';
+          deleteBtn.title = 'Удалить упражнение';
+          deleteBtn.setAttribute('aria-label', 'Удалить упражнение «' + exercise.name + '»');
+          deleteBtn.innerHTML = DELETE_ICON;
+
+          head.appendChild(titleWrap);
+          head.appendChild(deleteBtn);
+          item.appendChild(head);
+
+          const setsBlock = document.createElement('div');
+          setsBlock.className = 'sets-block';
+
+          const setsHead = document.createElement('div');
+          setsHead.className = 'sets-head';
+
+          const setsLabel = document.createElement('span');
+          setsLabel.className = 'sets-label';
+          setsLabel.textContent = 'Подходы';
+
+          const setsCount = document.createElement('span');
+          setsCount.className = 'sets-count';
+          setsCount.textContent = doneCount + ' / ' + exercise.sets;
+
+          setsHead.appendChild(setsLabel);
+          setsHead.appendChild(setsCount);
+          setsBlock.appendChild(setsHead);
+
+          const buttons = document.createElement('div');
+          buttons.className = 'set-buttons';
+          buttons.setAttribute('role', 'group');
+          buttons.setAttribute('aria-label', 'Подходы упражнения «' + exercise.name + '»');
+
+          for (let i = 0; i < exercise.sets; i += 1) {
+            const isDone = exercise.done[i] === true;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'set-btn';
+            button.dataset.action = 'toggle';
+            button.dataset.index = String(i);
+            button.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+            button.setAttribute('aria-label', 'Подход ' + (i + 1));
+            button.title = 'Подход ' + (i + 1) + ': ' + (isDone ? 'выполнен' : 'не выполнен');
+            button.textContent = String(i + 1);
+            buttons.appendChild(button);
+          }
+
+          setsBlock.appendChild(buttons);
+          item.appendChild(setsBlock);
+
+          const progress = document.createElement('div');
+          progress.className = 'exercise-progress';
+          progress.setAttribute('aria-hidden', 'true');
+
+          const fill = document.createElement('span');
+          fill.style.width = (exercise.sets ? Math.round((doneCount / exercise.sets) * 100) : 0) + '%';
+          progress.appendChild(fill);
+          item.appendChild(progress);
+
+          fragment.appendChild(item);
+        });
+
+        list.appendChild(fragment);
+
+        els.emptyState.hidden = state.exercises.length > 0;
+        els.clearProgressBtn.disabled = doneTotal === 0;
+
+        let summary;
+        if (!state.exercises.length) {
+          summary = 'Добавь первое упражнение — и отмечай выполненные подходы.';
+        } else {
+          const exercisesWord = plural(state.exercises.length, ['упражнение', 'упражнения', 'упражнений']);
+          const setsWord = plural(setsTotal, ['подхода', 'подходов', 'подходов']);
+          summary = state.exercises.length + ' ' + exercisesWord + ' · ' + doneTotal + ' из ' + setsTotal + ' ' + setsWord;
+        }
+        setText(els.exerciseSummary, summary);
+      }
+
+      /* ---------- Тренировка, сводка и история ---------- */
+
+      function formatWorkoutDuration(ms) {
+        const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      }
+
+      function formatClock(timestamp) {
+        const date = new Date(timestamp);
+        return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+      }
+
+      function formatDate(timestamp) {
+        const date = new Date(timestamp);
+        return String(date.getDate()).padStart(2, '0') + '.' +
+          String(date.getMonth() + 1).padStart(2, '0') + '.' +
+          String(date.getFullYear()).padStart(4, '0');
+      }
+
+      function getWorkoutElapsedMs() {
+        if (state.workoutStartedAt !== null) {
+          return Math.max(0, Date.now() - state.workoutStartedAt);
+        }
+        return state.lastSummary ? state.lastSummary.durationMs : 0;
+      }
+
+      function stopWorkoutTicker() {
+        if (workoutTickHandle !== null) {
+          window.clearInterval(workoutTickHandle);
+          workoutTickHandle = null;
+        }
+      }
+
+      function startWorkoutTicker() {
+        stopWorkoutTicker();
+        if (state.workoutStartedAt === null) return;
+        workoutTickHandle = window.setInterval(renderWorkoutState, WORKOUT_TICK_MS);
+      }
+
+      function renderWorkoutState() {
+        const active = state.workoutStartedAt !== null;
+        const elapsed = getWorkoutElapsedMs();
+        const elapsedSeconds = Math.max(0, Math.floor(elapsed / 1000));
+
+        els.workoutCard.dataset.active = active ? 'true' : 'false';
+        els.workoutCard.classList.toggle('is-active', active);
+        setText(els.workoutStatus, active ? 'Тренировка идёт' : 'Тренировка не идёт');
+        setText(els.workoutElapsed, formatWorkoutDuration(elapsed));
+        els.workoutElapsed.dateTime = 'PT' + elapsedSeconds + 'S';
+
+        els.workoutStartBtn.disabled = active;
+        els.workoutFinishBtn.disabled = !active;
+        els.workoutStartBtn.title = active
+          ? 'Тренировка уже идёт'
+          : 'Начать тренировку и зафиксировать время старта';
+        els.workoutFinishBtn.title = active
+          ? 'Закончить тренировку и показать сводку'
+          : 'Сначала начните тренировку';
+      }
+
+      function renderSummary() {
+        const summary = state.lastSummary;
+        if (!summary) {
+          els.workoutSummary.hidden = true;
+          return;
+        }
+
+        els.workoutSummary.hidden = false;
+        setText(els.summaryDuration, formatWorkoutDuration(summary.durationMs));
+
+        const startDate = formatDate(summary.startedAt);
+        const endDate = formatDate(summary.finishedAt);
+        const timeRange = formatClock(summary.startedAt) + ' — ' + formatClock(summary.finishedAt);
+        setText(els.summaryTimes, startDate === endDate
+          ? startDate + ' · ' + timeRange
+          : startDate + ' ' + formatClock(summary.startedAt) + ' — ' + endDate + ' ' + formatClock(summary.finishedAt));
+
+        els.summaryExercises.textContent = '';
+        let completedTotal = 0;
+        let setsTotal = 0;
+
+        summary.exercises.forEach(function (exercise) {
+          completedTotal += exercise.completedSets;
+          setsTotal += exercise.totalSets;
+
+          const item = document.createElement('li');
+          item.className = 'summary-exercise';
+
+          const name = document.createElement('span');
+          name.className = 'summary-exercise-name';
+          name.textContent = exercise.name;
+
+          const count = document.createElement('span');
+          count.className = 'summary-exercise-count';
+
+          const done = document.createElement('strong');
+          done.textContent = String(exercise.completedSets);
+
+          count.appendChild(done);
+          count.appendChild(document.createTextNode(' из ' + exercise.totalSets));
+          item.appendChild(name);
+          item.appendChild(count);
+          els.summaryExercises.appendChild(item);
+        });
+
+        const hasExercises = summary.exercises.length > 0;
+        els.summaryExercises.hidden = !hasExercises;
+        els.summaryEmpty.hidden = hasExercises;
+        setText(els.summaryTotal, hasExercises
+          ? completedTotal + ' из ' + setsTotal + ' ' + plural(setsTotal, ['подхода', 'подходов', 'подходов'])
+          : '');
+
+        els.summaryNote.classList.toggle('is-error', storageFailed);
+        setText(els.summaryNote, storageFailed
+          ? 'Не удалось сохранить сводку в localStorage. Она останется на экране до перезагрузки.'
+          : 'Сводка сохранена в истории тренировок.');
+      }
+
+      function renderHistory() {
+        const total = state.history.length;
+        setText(els.historyCount, String(total));
+        els.historyEmpty.hidden = total > 0;
+        els.historyList.hidden = total === 0;
+        els.historyList.textContent = '';
+
+        state.history.forEach(function (entry) {
+          const item = document.createElement('li');
+          item.className = 'history-item';
+
+          const top = document.createElement('div');
+          top.className = 'history-top';
+
+          const when = document.createElement('div');
+
+          const date = document.createElement('span');
+          date.className = 'history-date';
+          date.textContent = formatDate(entry.finishedAt);
+
+          const interval = document.createElement('span');
+          interval.className = 'history-time';
+          interval.textContent = formatClock(entry.startedAt) + ' — ' + formatClock(entry.finishedAt);
+
+          when.appendChild(date);
+          when.appendChild(interval);
+
+          const duration = document.createElement('time');
+          duration.className = 'history-duration';
+          duration.dateTime = 'PT' + Math.max(0, Math.floor(entry.durationMs / 1000)) + 'S';
+          duration.textContent = formatWorkoutDuration(entry.durationMs);
+
+          top.appendChild(when);
+          top.appendChild(duration);
+          item.appendChild(top);
+
+          if (entry.exercises.length > 0) {
+            const list = document.createElement('ul');
+            list.className = 'history-exercises';
+            list.setAttribute('aria-label', 'Упражнения тренировки');
+
+            entry.exercises.forEach(function (exercise) {
+              const row = document.createElement('li');
+              row.className = 'history-exercise';
+
+              const name = document.createElement('span');
+              name.className = 'history-exercise-name';
+              name.textContent = exercise.name;
+
+              const count = document.createElement('span');
+              count.className = 'history-exercise-count';
+              count.textContent = exercise.completedSets + ' из ' + exercise.totalSets;
+
+              row.appendChild(name);
+              row.appendChild(count);
+              list.appendChild(row);
+            });
+
+            item.appendChild(list);
+          } else {
+            const empty = document.createElement('p');
+            empty.className = 'history-empty-workout';
+            empty.textContent = 'Упражнений не было.';
+            item.appendChild(empty);
+          }
+
+          els.historyList.appendChild(item);
+        });
+
+        els.historyList.scrollTop = 0;
+      }
+
+      function startWorkout() {
+        if (state.workoutStartedAt !== null) return;
+
+        state.workoutStartedAt = Date.now();
+        state.lastSummary = null;
+
+        persist();
+        renderWorkoutState();
+        renderSummary();
+        startWorkoutTicker();
+        focusElement(els.workoutFinishBtn, els.workoutStartBtn);
+        announce('Тренировка начата. Время старта зафиксировано.');
+      }
+
+      function finishWorkout() {
+        if (state.workoutStartedAt === null) return;
+
+        const startedAt = state.workoutStartedAt;
+        const elapsed = Math.max(0, Date.now() - startedAt);
+        const summary = {
+          id: createWorkoutId(),
+          startedAt: startedAt,
+          finishedAt: startedAt + elapsed,
+          durationMs: elapsed,
+          exercises: state.exercises.map(function (exercise) {
+            return {
+              name: exercise.name,
+              completedSets: exercise.done.filter(Boolean).length,
+              totalSets: exercise.sets
+            };
+          })
+        };
+
+        stopWorkoutTicker();
+        state.workoutStartedAt = null;
+        state.lastSummary = summary;
+        state.history.unshift(summary);
+
+        persist();
+        renderWorkoutState();
+        renderSummary();
+        renderHistory();
+        focusElement(els.workoutSummary, els.workoutStartBtn);
+
+        if (typeof els.workoutSummary.scrollIntoView === 'function') {
+          try {
+            els.workoutSummary.scrollIntoView({ block: 'nearest' });
+          } catch (error) {
+            /* Прокрутка — необязательное дополнение к показу сводки. */
+          }
+        }
+
+        announce('Тренировка завершена. Длительность: ' + formatWorkoutDuration(elapsed) + '.');
+      }
+
+      function renderAll() {
+        renderTimer();
+        renderSound();
+        renderExercises();
+        renderWorkoutState();
+        renderSummary();
+        renderHistory();
+        syncStorageWarning();
+      }
+
+      /* ---------- Упражнения ---------- */
+
+      function findExercise(id) {
+        return state.exercises.find(function (exercise) {
+          return exercise.id === id;
+        }) || null;
+      }
+
+      function findCard(id) {
+        const cards = els.exerciseList.querySelectorAll('.exercise');
+        for (let i = 0; i < cards.length; i += 1) {
+          if (cards[i].dataset.id === id) return cards[i];
+        }
+        return null;
+      }
+
+      function focusElement(element, fallback) {
+        const target = element || fallback;
+        if (!target) return;
+        try {
+          target.focus({ preventScroll: true });
+        } catch (error) {
+          target.focus();
+        }
+      }
+
+      function focusSet(id, index) {
+        const card = findCard(id);
+        if (!card) return;
+        focusElement(card.querySelector('.set-btn[data-index="' + Number(index) + '"]'));
+      }
+
+      function setNameError(show) {
+        els.exerciseError.hidden = !show;
+        els.exerciseName.setAttribute('aria-invalid', show ? 'true' : 'false');
+      }
+
+      function handleAddExercise(event) {
+        event.preventDefault();
+
+        const name = normalizeName(els.exerciseName.value);
+        if (!name) {
+          setNameError(true);
+          focusElement(els.exerciseName);
+          return;
+        }
+
+        let sets = parseInt(els.exerciseSets.value, 10);
+        if (!Number.isFinite(sets)) sets = 3;
+        sets = Math.min(MAX_SETS, Math.max(MIN_SETS, sets));
+        els.exerciseSets.value = String(sets);
+
+        state.exercises.push({
+          id: createId(),
+          name: name,
+          sets: sets,
+          done: Array(sets).fill(false)
+        });
+
+        els.exerciseName.value = '';
+        setNameError(false);
+
+        persist();
+        renderExercises();
+        focusElement(els.exerciseName);
+        announce('Упражнение добавлено: ' + name + '.');
+      }
+
+      function toggleSet(exercise, index) {
+        if (!Number.isInteger(index) || index < 0 || index >= exercise.sets) return;
+
+        exercise.done[index] = !exercise.done[index];
+
+        persist();
+        renderExercises();
+        focusSet(exercise.id, index);
+
+        const doneCount = exercise.done.filter(Boolean).length;
+        announce('Подход ' + (index + 1) + (exercise.done[index] ? ' отмечен' : ' снят') + '. Выполнено ' + doneCount + ' из ' + exercise.sets + '.');
+      }
+
+      function removeExercise(id) {
+        const index = state.exercises.findIndex(function (exercise) {
+          return exercise.id === id;
+        });
+        if (index === -1) return;
+
+        const removed = state.exercises.splice(index, 1)[0];
+
+        persist();
+        renderExercises();
+
+        const deleteButtons = Array.prototype.slice.call(els.exerciseList.querySelectorAll('.delete-btn'));
+        const nextFocus = deleteButtons[Math.min(index, deleteButtons.length - 1)] || els.exerciseName;
+        focusElement(nextFocus);
+
+        const shortName = removed.name.length > 38 ? removed.name.slice(0, 37) + '…' : removed.name;
+        announce('Упражнение «' + removed.name + '» удалено.');
+        showToast('Упражнение «' + shortName + '» удалено', 'Вернуть', function () {
+          if (findExercise(removed.id)) return;
+
+          state.exercises.splice(Math.min(index, state.exercises.length), 0, removed);
+          persist();
+          renderExercises();
+
+          const restoredCard = findCard(removed.id);
+          focusElement(restoredCard ? restoredCard.querySelector('.delete-btn') : null, els.exerciseName);
+          announce('Упражнение «' + removed.name + '» восстановлено.');
+        });
+      }
+
+      function clearAllProgress() {
+        const hasProgress = state.exercises.some(function (exercise) {
+          return exercise.done.some(Boolean);
+        });
+        if (!hasProgress) return;
+
+        const snapshot = new Map();
+
+        state.exercises.forEach(function (exercise) {
+          snapshot.set(exercise.id, exercise.done.slice());
+          exercise.done = exercise.done.map(function () {
+            return false;
+          });
+        });
+
+        persist();
+        renderExercises();
+        announce('Отметки подходов сброшены.');
+
+        showToast('Отметки подходов сброшены', 'Вернуть', function () {
+          state.exercises.forEach(function (exercise) {
+            const previous = snapshot.get(exercise.id);
+            if (!previous) return;
+            exercise.done = exercise.done.map(function (value, i) {
+              return value || previous[i] === true;
+            });
+          });
+
+          persist();
+          renderExercises();
+          announce('Отметки подходов восстановлены.');
+        });
+      }
+
+      function handleListClick(event) {
+        const source = event.target;
+        const button = source && typeof source.closest === 'function'
+          ? source.closest('button[data-action]')
+          : null;
+
+        if (!button || !els.exerciseList.contains(button)) return;
+
+        const card = button.closest('.exercise');
+        if (!card) return;
+
+        const exercise = findExercise(card.dataset.id);
+        if (!exercise) return;
+
+        if (button.dataset.action === 'toggle') {
+          toggleSet(exercise, Number(button.dataset.index));
+        } else if (button.dataset.action === 'delete') {
+          removeExercise(exercise.id);
+        }
+      }
+
+      /* ---------- Уведомление с отменой ---------- */
+
+      function showToast(message, actionLabel, action) {
+        window.clearTimeout(toastHandle);
+        window.clearTimeout(hideToastHandle);
+
+        setText(els.toastMessage, message);
+        undoAction = typeof action === 'function' ? action : null;
+
+        if (undoAction) {
+          els.toastAction.hidden = false;
+          setText(els.toastAction, actionLabel || 'Отменить');
+        } else {
+          els.toastAction.hidden = true;
+        }
+
+        els.toast.hidden = false;
+        els.toast.classList.remove('is-visible');
+        void els.toast.offsetWidth;
+        els.toast.classList.add('is-visible');
+
+        toastHandle = window.setTimeout(function () {
+          hideToast();
+        }, TOAST_MS);
+      }
+
+      function hideToast() {
+        window.clearTimeout(toastHandle);
+        toastHandle = null;
+
+        els.toast.classList.remove('is-visible');
+        undoAction = null;
+
+        window.clearTimeout(hideToastHandle);
+        hideToastHandle = window.setTimeout(function () {
+          if (!els.toast.classList.contains('is-visible')) els.toast.hidden = true;
+        }, 220);
+      }
+
+      function handleUndoClick() {
+        const action = undoAction;
+        hideToast();
+        if (action) action();
+      }
+
+      /* ---------- События и запуск ---------- */
+
+      function toggleSound() {
+        state.muted = !state.muted;
+        if (!state.muted) unlockAudio();
+
+        persist();
+        renderSound();
+        announce(state.muted ? 'Звук выключен' : 'Звук включён');
+      }
+
+      function announce(message) {
+        if (!els.announcer) return;
+
+        window.clearTimeout(announceHandle);
+        els.announcer.textContent = '';
+
+        announceHandle = window.setTimeout(function () {
+          els.announcer.textContent = message;
+        }, 30);
+      }
+
+      function bindEvents() {
+        els.startBtn.addEventListener('click', startTimer);
+        els.pauseBtn.addEventListener('click', pauseTimer);
+        els.resetBtn.addEventListener('click', resetTimer);
+
+        els.presetButtons.forEach(function (button) {
+          button.addEventListener('click', function () {
+            selectPreset(Number(button.dataset.seconds));
+          });
+        });
+
+        els.customRestInput.addEventListener('input', handleCustomRestInput);
+        els.customRestInput.addEventListener('blur', handleCustomRestBlur);
+        els.customRestInput.addEventListener('keydown', function (event) {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          els.customRestInput.blur();
+        });
+
+        els.soundBtn.addEventListener('click', toggleSound);
+
+        els.workoutStartBtn.addEventListener('click', startWorkout);
+        els.workoutFinishBtn.addEventListener('click', finishWorkout);
+
+        els.exerciseForm.addEventListener('submit', handleAddExercise);
+        els.exerciseName.addEventListener('input', function () {
+          if (!els.exerciseError.hidden) setNameError(false);
+        });
+
+        els.exerciseList.addEventListener('click', handleListClick);
+        els.clearProgressBtn.addEventListener('click', clearAllProgress);
+        els.toastAction.addEventListener('click', handleUndoClick);
+
+        document.addEventListener('pointerdown', unlockAudio, { passive: true });
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('focus', handleFocus);
+        window.addEventListener('pageshow', handlePageShow);
+        window.addEventListener('pagehide', handlePageHide);
+      }
+
+      function init() {
+        if (state.timer.phase === 'running' && getRemainingMs() <= 0) {
+          state.timer.phase = 'finished';
+          state.timer.remainingMs = 0;
+          state.timer.endAt = null;
+          persist();
+        }
+
+        bindEvents();
+        syncCustomRestInput();
+        renderAll();
+
+        if (state.timer.phase === 'running') startTicker();
+        if (state.workoutStartedAt !== null) startWorkoutTicker();
+      }
+    })();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

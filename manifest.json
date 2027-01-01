@@ -1,0 +1,6 @@
+{
+  "name": "Gym Timer",
+  "theme_color": "#caff4a",
+  "background_color": "#090c10",
+  "display": "standalone"
+}
