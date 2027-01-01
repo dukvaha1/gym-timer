@@ -731,6 +731,9 @@
     .add-form {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 84px auto;
+      grid-template-areas:
+        "name sets button"
+        "note note note";
       align-items: end;
       gap: 10px;
       margin-top: 18px;
@@ -738,6 +741,22 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       background: rgba(255, 255, 255, 0.026);
+    }
+
+    .add-form .field-name {
+      grid-area: name;
+    }
+
+    .add-form .field-sets {
+      grid-area: sets;
+    }
+
+    .add-form .field-note {
+      grid-area: note;
+    }
+
+    .add-form .btn-add {
+      grid-area: button;
     }
 
     .field {
@@ -827,6 +846,51 @@
       color: var(--danger);
       font-size: 0.8rem;
       line-height: 1.4;
+    }
+
+    /* Заметка к упражнению */
+    .exercise-note {
+      margin: 8px 0 0;
+    }
+
+    .exercise-note-text {
+      margin: 0 0 7px;
+      padding: 8px 11px;
+      border-left: 2px solid rgba(202, 255, 74, 0.45);
+      border-radius: 0 11px 11px 0;
+      background: rgba(202, 255, 74, 0.055);
+      color: #e6ecd9;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .note-edit-btn {
+      min-height: 30px;
+      padding: 0 9px;
+      font-size: 0.74rem;
+    }
+
+    .note-edit-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .note-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .note-form .note-save {
+      min-height: 46px;
+      padding: 0 14px;
+    }
+
+    .note-form .note-cancel {
+      min-height: 46px;
+      padding: 0 12px;
     }
 
     /* Своя длительность отдыха */
@@ -1156,6 +1220,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
     }
 
@@ -1182,6 +1247,21 @@
       font-variant-numeric: tabular-nums;
       line-height: 1.2;
       white-space: nowrap;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .text-btn-danger:hover:not(:disabled) {
+      color: #ffd0cc;
+      border-color: rgba(255, 123, 114, 0.28);
+      background: var(--danger-soft);
     }
 
     .history-empty {
@@ -1248,6 +1328,26 @@
       line-height: 1.3;
       letter-spacing: -0.025em;
       white-space: nowrap;
+    }
+
+    .history-side {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .history-delete {
+      min-height: 30px;
+      margin-right: -5px;
+      padding: 0 8px;
+      font-size: 0.72rem;
+    }
+
+    .history-delete svg {
+      width: 13px;
+      height: 13px;
     }
 
     .history-exercises {
@@ -1672,10 +1772,10 @@
 
       .add-form {
         grid-template-columns: minmax(0, 1fr) 84px;
-      }
-
-      .btn-add {
-        grid-column: 1 / -1;
+        grid-template-areas:
+          "name sets"
+          "note note"
+          "button button";
       }
 
       .exercise {
@@ -1726,6 +1826,19 @@
       .set-btn {
         width: 42px;
         height: 42px;
+      }
+
+      .note-form {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .note-form .note-field {
+        grid-column: 1 / -1;
+      }
+
+      .note-form .note-save,
+      .note-form .note-cancel {
+        width: 100%;
       }
 
       .custom-rest-row {
@@ -1950,6 +2063,10 @@
             <label class="field-label" for="exercise-sets">Подходы</label>
             <input id="exercise-sets" name="exercise-sets" type="number" min="1" max="12" step="1" value="3" inputmode="numeric" enterkeyhint="done">
           </div>
+          <div class="field field-note">
+            <label class="field-label" for="exercise-note">Заметка</label>
+            <input id="exercise-note" name="exercise-note" type="text" placeholder="Например, 60 кг × 10 повторений" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+          </div>
           <button class="btn-add" type="submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span>Добавить</span>
@@ -1976,7 +2093,13 @@
               <p class="eyebrow">Архив</p>
               <h3 id="history-heading">История тренировок</h3>
             </div>
-            <span class="history-count" id="history-count">0</span>
+            <div class="history-actions">
+              <span class="history-count" id="history-count">0</span>
+              <button class="text-btn text-btn-danger" id="clear-history" type="button" title="Удалить все записи истории" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>
+                <span>Очистить историю</span>
+              </button>
+            </div>
           </div>
           <p class="history-empty" id="history-empty">Завершённые тренировки появятся здесь.</p>
           <ol class="history-list" id="history-list" aria-label="Завершённые тренировки" hidden></ol>
@@ -1986,7 +2109,7 @@
 
     <footer class="footer">
       <span class="footer-dot" aria-hidden="true"></span>
-      <p class="footer-text">Упражнения, отметки, настройки и история тренировок сохраняются локально в этом браузере.</p>
+      <p class="footer-text">Упражнения, заметки, отметки, настройки и история тренировок сохраняются локально в этом браузере.</p>
       <p class="storage-warning" id="storage-warning" role="alert" hidden>Автосохранение недоступно: данные не сохранятся после закрытия страницы.</p>
     </footer>
   </div>
@@ -2008,6 +2131,7 @@
       const DEFAULT_REST_SECONDS = 90;
       const MAX_REST_SECONDS = 5999;
       const MAX_NAME_LENGTH = 60;
+      const MAX_NOTE_LENGTH = 80;
       const MIN_SETS = 1;
       const MAX_SETS = 12;
       const MAX_TIMESTAMP = 8640000000000000;
@@ -2041,6 +2165,7 @@
       };
 
       const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>';
+      const EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 3 3"/></svg>';
 
       function $(id) {
         return document.getElementById(id);
@@ -2067,6 +2192,7 @@
         exerciseForm: $('exercise-form'),
         exerciseName: $('exercise-name'),
         exerciseSets: $('exercise-sets'),
+        exerciseNote: $('exercise-note'),
         exerciseError: $('exercise-error'),
         clearProgressBtn: $('clear-progress'),
         workoutCard: $('workout-card'),
@@ -2084,6 +2210,7 @@
         historyCount: $('history-count'),
         historyEmpty: $('history-empty'),
         historyList: $('history-list'),
+        clearHistoryBtn: $('clear-history'),
         toast: $('toast'),
         toastMessage: $('toast-message'),
         toastAction: $('toast-action'),
@@ -2099,6 +2226,8 @@
       let undoAction = null;
       let storageFailed = false;
       let audioCtx = null;
+      let editingNoteId = null;
+      let noteDraft = '';
 
       const state = loadState();
 
@@ -2125,6 +2254,11 @@
       function normalizeName(value) {
         if (typeof value !== 'string') return '';
         return value.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME_LENGTH);
+      }
+
+      function normalizeNote(value) {
+        if (typeof value !== 'string') return '';
+        return value.trim().replace(/\s+/g, ' ').slice(0, MAX_NOTE_LENGTH);
       }
 
       function createId() {
@@ -2255,7 +2389,7 @@
             if (!id || seenIds.has(id)) id = createId();
             seenIds.add(id);
 
-            exercises.push({ id: id, name: name, sets: sets, done: done });
+            exercises.push({ id: id, name: name, note: normalizeNote(item.note), sets: sets, done: done });
           });
         }
 
@@ -2346,6 +2480,7 @@
             return {
               id: exercise.id,
               name: exercise.name,
+              note: exercise.note,
               sets: exercise.sets,
               done: exercise.done.slice()
             };
@@ -2842,6 +2977,73 @@ function playAlarm() {
           head.appendChild(deleteBtn);
           item.appendChild(head);
 
+          const noteBlock = document.createElement('div');
+          noteBlock.className = 'exercise-note';
+
+          if (editingNoteId === exercise.id) {
+            const noteForm = document.createElement('form');
+            noteForm.className = 'note-form';
+            noteForm.noValidate = true;
+
+            const noteField = document.createElement('div');
+            noteField.className = 'field note-field';
+
+            const noteLabel = document.createElement('label');
+            noteLabel.className = 'field-label';
+            const noteInputId = 'note-input-' + index;
+            noteLabel.setAttribute('for', noteInputId);
+            noteLabel.textContent = 'Заметка';
+
+            const noteInput = document.createElement('input');
+            noteInput.type = 'text';
+            noteInput.id = noteInputId;
+            noteInput.className = 'note-input';
+            noteInput.maxLength = MAX_NOTE_LENGTH;
+            noteInput.placeholder = 'Например, 60 кг × 10 повторений';
+            noteInput.autocomplete = 'off';
+            noteInput.autocapitalize = 'sentences';
+            noteInput.enterKeyHint = 'done';
+            noteInput.value = noteDraft;
+            noteInput.setAttribute('aria-label', 'Заметка к упражнению «' + exercise.name + '»');
+
+            noteField.appendChild(noteLabel);
+            noteField.appendChild(noteInput);
+
+            const noteSaveBtn = document.createElement('button');
+            noteSaveBtn.type = 'submit';
+            noteSaveBtn.className = 'btn-add note-save';
+            noteSaveBtn.textContent = 'Сохранить';
+
+            const noteCancelBtn = document.createElement('button');
+            noteCancelBtn.type = 'button';
+            noteCancelBtn.className = 'text-btn note-cancel';
+            noteCancelBtn.dataset.action = 'cancel-note';
+            noteCancelBtn.textContent = 'Отмена';
+
+            noteForm.appendChild(noteField);
+            noteForm.appendChild(noteSaveBtn);
+            noteForm.appendChild(noteCancelBtn);
+            noteBlock.appendChild(noteForm);
+          } else {
+            if (exercise.note) {
+              const noteText = document.createElement('p');
+              noteText.className = 'exercise-note-text';
+              noteText.textContent = exercise.note;
+              noteBlock.appendChild(noteText);
+            }
+
+            const noteEditBtn = document.createElement('button');
+            noteEditBtn.type = 'button';
+            noteEditBtn.className = 'text-btn note-edit-btn';
+            noteEditBtn.dataset.action = 'edit-note';
+            noteEditBtn.title = exercise.note ? 'Изменить заметку к упражнению' : 'Добавить заметку к упражнению';
+            noteEditBtn.setAttribute('aria-label', 'Изменить заметку к упражнению «' + exercise.name + '»');
+            noteEditBtn.innerHTML = EDIT_ICON + '<span>Изменить заметку</span>';
+            noteBlock.appendChild(noteEditBtn);
+          }
+
+          item.appendChild(noteBlock);
+
           const setsBlock = document.createElement('div');
           setsBlock.className = 'sets-block';
 
@@ -3036,10 +3238,15 @@ function playAlarm() {
         els.historyEmpty.hidden = total > 0;
         els.historyList.hidden = total === 0;
         els.historyList.textContent = '';
+        els.clearHistoryBtn.disabled = total === 0;
+        els.clearHistoryBtn.title = total === 0
+          ? 'История тренировок уже пуста'
+          : 'Удалить все записи истории';
 
         state.history.forEach(function (entry) {
           const item = document.createElement('li');
           item.className = 'history-item';
+          item.dataset.id = entry.id;
 
           const top = document.createElement('div');
           top.className = 'history-top';
@@ -3062,8 +3269,22 @@ function playAlarm() {
           duration.dateTime = 'PT' + Math.max(0, Math.floor(entry.durationMs / 1000)) + 'S';
           duration.textContent = formatWorkoutDuration(entry.durationMs);
 
+          const side = document.createElement('div');
+          side.className = 'history-side';
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'text-btn text-btn-danger history-delete';
+          deleteBtn.dataset.action = 'delete-history';
+          deleteBtn.title = 'Удалить эту тренировку из истории';
+          deleteBtn.setAttribute('aria-label', 'Удалить тренировку от ' + formatDate(entry.finishedAt));
+          deleteBtn.innerHTML = DELETE_ICON + '<span>Удалить</span>';
+
+          side.appendChild(duration);
+          side.appendChild(deleteBtn);
+
           top.appendChild(when);
-          top.appendChild(duration);
+          top.appendChild(side);
           item.appendChild(top);
 
           if (entry.exercises.length > 0) {
@@ -3100,6 +3321,85 @@ function playAlarm() {
         });
 
         els.historyList.scrollTop = 0;
+      }
+
+      function findHistoryItem(id) {
+        const items = els.historyList.children;
+        for (let i = 0; i < items.length; i += 1) {
+          if (items[i].dataset && items[i].dataset.id === id) return items[i];
+        }
+        return null;
+      }
+
+      function removeHistoryEntry(id) {
+        const index = state.history.findIndex(function (entry) {
+          return entry.id === id;
+        });
+        if (index === -1) return;
+
+        const removed = state.history.splice(index, 1)[0];
+
+        persist();
+        renderHistory();
+
+        const deleteButtons = Array.prototype.slice.call(els.historyList.querySelectorAll('.history-delete'));
+        const nextFocus = deleteButtons[Math.min(index, deleteButtons.length - 1)] || els.clearHistoryBtn;
+        focusElement(nextFocus);
+        announce('Запись тренировки от ' + formatDate(removed.finishedAt) + ' удалена.');
+
+        showToast('Запись тренировки от ' + formatDate(removed.finishedAt) + ' удалена', 'Вернуть', function () {
+          const exists = state.history.some(function (entry) {
+            return entry.id === removed.id;
+          });
+          if (exists) return;
+
+          state.history.splice(Math.min(index, state.history.length), 0, removed);
+          state.history.sort(function (a, b) {
+            return b.finishedAt - a.finishedAt;
+          });
+
+          persist();
+          renderHistory();
+
+          const restoredItem = findHistoryItem(removed.id);
+          focusElement(restoredItem ? restoredItem.querySelector('.history-delete') : null, els.clearHistoryBtn);
+          announce('Запись тренировки восстановлена.');
+        });
+      }
+
+      function handleHistoryClick(event) {
+        const source = event.target;
+        const button = source && typeof source.closest === 'function'
+          ? source.closest('button[data-action="delete-history"]')
+          : null;
+
+        if (!button || !els.historyList.contains(button)) return;
+
+        const item = button.closest('.history-item');
+        if (!item || !item.dataset.id) return;
+
+        removeHistoryEntry(item.dataset.id);
+      }
+
+      function clearHistory() {
+        if (!state.history.length) return;
+
+        const previous = state.history.slice();
+
+        state.history = [];
+        persist();
+        renderHistory();
+        announce('История тренировок очищена.');
+
+        showToast('История тренировок очищена', 'Вернуть', function () {
+          if (state.history.length > 0) return;
+
+          state.history = previous;
+          persist();
+          renderHistory();
+          focusElement(els.clearHistoryBtn);
+          announce('История тренировок восстановлена.');
+        });
       }
 
       function startWorkout() {
@@ -3222,11 +3522,13 @@ function playAlarm() {
         state.exercises.push({
           id: createId(),
           name: name,
+          note: normalizeNote(els.exerciseNote.value),
           sets: sets,
           done: Array(sets).fill(false)
         });
 
         els.exerciseName.value = '';
+        els.exerciseNote.value = '';
         setNameError(false);
 
         persist();
@@ -3255,6 +3557,11 @@ function playAlarm() {
         if (index === -1) return;
 
         const removed = state.exercises.splice(index, 1)[0];
+
+        if (editingNoteId === id) {
+          editingNoteId = null;
+          noteDraft = '';
+        }
 
         persist();
         renderExercises();
@@ -3312,6 +3619,94 @@ function playAlarm() {
         });
       }
 
+      /* ---------- Заметка к упражнению ---------- */
+
+      function openNoteEditor(exercise) {
+        if (!exercise) return;
+
+        editingNoteId = exercise.id;
+        noteDraft = exercise.note;
+        renderExercises();
+
+        const card = findCard(exercise.id);
+        const input = card ? card.querySelector('.note-input') : null;
+        if (input) {
+          focusElement(input);
+          try {
+            input.setSelectionRange(input.value.length, input.value.length);
+          } catch (error) {
+            /* Установка курсора — необязательное дополнение. */
+          }
+        }
+      }
+
+      function saveNote(exercise, value) {
+        if (!exercise) return;
+
+        const note = normalizeNote(value);
+        const hadNote = Boolean(exercise.note);
+
+        exercise.note = note;
+        editingNoteId = null;
+        noteDraft = '';
+
+        persist();
+        renderExercises();
+
+        const card = findCard(exercise.id);
+        focusElement(card ? card.querySelector('.note-edit-btn') : null, els.exerciseName);
+        announce(note
+          ? 'Заметка сохранена.'
+          : hadNote ? 'Заметка очищена.' : 'Заметка не добавлена.');
+      }
+
+      function cancelNoteEditor(id) {
+        if (editingNoteId !== id) return;
+
+        editingNoteId = null;
+        noteDraft = '';
+        renderExercises();
+
+        const card = findCard(id);
+        focusElement(card ? card.querySelector('.note-edit-btn') : null, els.exerciseName);
+      }
+
+      function handleNoteSubmit(event) {
+        const form = event.target;
+        if (!form || !form.classList || !form.classList.contains('note-form')) return;
+
+        event.preventDefault();
+
+        const card = form.closest('.exercise');
+        if (!card) return;
+
+        const exercise = findExercise(card.dataset.id);
+        if (!exercise) return;
+
+        const input = form.querySelector('.note-input');
+        saveNote(exercise, input ? input.value : '');
+      }
+
+      function handleNoteInput(event) {
+        const target = event.target;
+        if (target && target.classList && target.classList.contains('note-input')) {
+          noteDraft = target.value;
+        }
+      }
+
+      function handleNoteKeydown(event) {
+        if (event.key !== 'Escape') return;
+
+        const target = event.target;
+        if (!target || !target.classList || !target.classList.contains('note-input')) return;
+
+        const card = target.closest('.exercise');
+        if (!card) return;
+
+        event.preventDefault();
+        cancelNoteEditor(card.dataset.id);
+      }
+
       function handleListClick(event) {
         const source = event.target;
         const button = source && typeof source.closest === 'function'
@@ -3330,6 +3725,10 @@ function playAlarm() {
           toggleSet(exercise, Number(button.dataset.index));
         } else if (button.dataset.action === 'delete') {
           removeExercise(exercise.id);
+        } else if (button.dataset.action === 'edit-note') {
+          openNoteEditor(exercise);
+        } else if (button.dataset.action === 'cancel-note') {
+          cancelNoteEditor(exercise.id);
         }
       }
 
@@ -3430,7 +3829,12 @@ function playAlarm() {
         });
 
         els.exerciseList.addEventListener('click', handleListClick);
+        els.exerciseList.addEventListener('submit', handleNoteSubmit);
+        els.exerciseList.addEventListener('input', handleNoteInput);
+        els.exerciseList.addEventListener('keydown', handleNoteKeydown);
         els.clearProgressBtn.addEventListener('click', clearAllProgress);
+        els.clearHistoryBtn.addEventListener('click', clearHistory);
+        els.historyList.addEventListener('click', handleHistoryClick);
         els.toastAction.addEventListener('click', handleUndoClick);
 
         document.addEventListener('pointerdown', unlockAudio, { passive: true });
